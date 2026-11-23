@@ -9,7 +9,7 @@ import br.edu.infnet.clinica.repository.PacienteRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-/** Autenticacao propria (TP3): compara a senha informada com o senhaHash (BCrypt). */
+/** Autenticacao propria: compara a senha com o senhaHash (BCrypt) e emite um token assinado (TokenService). */
 @Service
 public class AuthService {
 
@@ -17,9 +17,12 @@ public class AuthService {
     private final MedicoRepository medicoRepository;
     private final AdministradorRepository administradorRepository;
     private final PasswordEncoder passwordEncoder;
+    private final TokenService tokenService;
 
     public AuthService(PacienteRepository pacienteRepository, MedicoRepository medicoRepository,
-                       AdministradorRepository administradorRepository, PasswordEncoder passwordEncoder) {
+                       AdministradorRepository administradorRepository, PasswordEncoder passwordEncoder,
+                       TokenService tokenService) {
+        this.tokenService = tokenService;
         this.pacienteRepository = pacienteRepository;
         this.medicoRepository = medicoRepository;
         this.administradorRepository = administradorRepository;
@@ -35,16 +38,20 @@ public class AuthService {
     public SessaoResponse login(String email, String senha) {
         var paciente = pacienteRepository.findByEmail(email);
         if (paciente.isPresent() && passwordEncoder.matches(senha, paciente.get().getSenhaHash())) {
-            return new SessaoResponse(paciente.get().getId(), Perfil.PACIENTE, paciente.get().getNome());
+            return sessao(paciente.get().getId(), Perfil.PACIENTE, paciente.get().getNome());
         }
         var medico = medicoRepository.findByEmail(email);
         if (medico.isPresent() && passwordEncoder.matches(senha, medico.get().getSenhaHash())) {
-            return new SessaoResponse(medico.get().getId(), Perfil.MEDICO, medico.get().getNome());
+            return sessao(medico.get().getId(), Perfil.MEDICO, medico.get().getNome());
         }
         var admin = administradorRepository.findByEmail(email);
         if (admin.isPresent() && passwordEncoder.matches(senha, admin.get().getSenhaHash())) {
-            return new SessaoResponse(admin.get().getId(), Perfil.ADMIN, admin.get().getNome());
+            return sessao(admin.get().getId(), Perfil.ADMIN, admin.get().getNome());
         }
         throw new RegraNegocioException("E-mail ou senha invalidos.");
+    }
+
+    private SessaoResponse sessao(Integer id, Perfil perfil, String nome) {
+        return new SessaoResponse(id, perfil, nome, tokenService.emitir(id, perfil));
     }
 }

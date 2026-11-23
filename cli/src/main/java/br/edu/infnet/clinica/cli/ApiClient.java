@@ -22,20 +22,19 @@ public class ApiClient {
     private final HttpClient http = HttpClient.newHttpClient();
     private final ObjectMapper json = new ObjectMapper();
     private final String baseUrl;
-    private Integer usuarioId;
-    private String perfil;
+    private String token;
 
     public ApiClient(String baseUrl) {
         this.baseUrl = baseUrl;
     }
 
-    public void definirSessao(Integer usuarioId, String perfil) {
-        this.usuarioId = usuarioId;
-        this.perfil = perfil;
+    /** Guarda o token assinado devolvido pelo login; ele vai no cabecalho Authorization. */
+    public void definirSessao(String token) {
+        this.token = token;
     }
 
     public void encerrarSessao() {
-        definirSessao(null, null);
+        definirSessao(null);
     }
 
     public JsonNode get(String caminho) {
@@ -55,8 +54,8 @@ public class ApiClient {
             HttpRequest.Builder req = HttpRequest.newBuilder(URI.create(baseUrl + caminho))
                     .header("Content-Type", "application/json")
                     .header("Accept", "application/json");
-            if (usuarioId != null) {
-                req.header("X-Usuario-Id", usuarioId.toString()).header("X-Perfil", perfil);
+            if (token != null) {
+                req.header("Authorization", "Bearer " + token);
             }
             HttpRequest.BodyPublisher body = corpo == null
                     ? HttpRequest.BodyPublishers.noBody()

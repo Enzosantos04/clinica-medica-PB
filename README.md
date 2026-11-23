@@ -81,4 +81,11 @@ As associações são gravadas como ids e resolvidas na carga. O formato segue a
 | GET/POST/PATCH | /api/horarios, /api/horarios/meus, /api/horarios/{id}/bloquear\|desbloquear | agenda | médico |
 | PATCH | /api/consultas/{id}/concluir · GET /api/consultas/agenda | atendimento | médico |
 
-Autenticação: o login confere a senha com o `senhaHash` (BCrypt) e devolve `usuarioId` e `perfil`. O CLI envia esses dados nos cabeçalhos `X-Usuario-Id` e `X-Perfil`. Isso é uma simplificação acadêmica: não há token assinado.
+Autenticação: o login confere a senha com o `senhaHash` (BCrypt) e devolve `usuarioId`, `perfil`, `nome` e um **token assinado** (formato JWT, HMAC-SHA256, implementado em `TokenService` sem dependências extras). O token guarda o id, o perfil e a validade (8 h por padrão). O CLI envia esse token em `Authorization: Bearer <token>`. A API tira o id e o perfil do token, depois de conferir a assinatura e a validade, e não de cabeçalhos livres. Assim, um cliente não consegue se passar por outro usuário nem trocar de perfil: token ausente, adulterado ou expirado recebe **401**, e perfil sem permissão recebe **403**.
+
+Configuração (`application.properties`):
+
+| Propriedade | Padrão | Descrição |
+|---|---|---|
+| `clinica.auth.segredo` | variável `CLINICA_AUTH_SEGREDO`; se vazia, um segredo aleatório gerado a cada inicialização | chave HMAC, com no mínimo 32 caracteres. Com o segredo aleatório, os tokens deixam de valer quando a API reinicia (é só fazer login de novo). |
+| `clinica.auth.validade-horas` | `8` | validade do token |

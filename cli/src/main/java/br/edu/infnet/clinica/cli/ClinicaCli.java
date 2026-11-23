@@ -62,7 +62,10 @@ public class ClinicaCli {
         Map<String, Object> corpo = Map.of("email", console.textoObrigatorio("E-mail"),
                 "senha", console.textoObrigatorio("Senha"));
         JsonNode sessao = api.post("/api/auth/login", corpo);
-        api.definirSessao(sessao.get("usuarioId").asInt(), sessao.get("perfil").asText());
+        if (!sessao.hasNonNull("token")) {
+            throw new ApiClient.ApiException("O back-end nao devolveu o token de sessao. Atualize o back-end.");
+        }
+        api.definirSessao(sessao.get("token").asText());
         nomeUsuario = sessao.get("nome").asText();
         perfil = sessao.get("perfil").asText();
         console.ok("Bem-vindo(a), " + nomeUsuario + ".");

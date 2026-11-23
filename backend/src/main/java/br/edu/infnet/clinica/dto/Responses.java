@@ -10,7 +10,8 @@ public final class Responses {
     private Responses() {
     }
 
-    public record SessaoResponse(Integer usuarioId, Perfil perfil, String nome) {
+    /** token: enviar em "Authorization: Bearer <token>" nas demais requisicoes. */
+    public record SessaoResponse(Integer usuarioId, Perfil perfil, String nome, String token) {
     }
 
     public record PacienteResponse(Integer id, String nome, String email, String telefone) {
